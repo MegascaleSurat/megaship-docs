@@ -23,6 +23,7 @@ import {
 import { DOC_SECTIONS, SIDEBAR_GROUPS } from './data/apiDocs';
 import { CodeBox, UrlBox } from './components/CodeBox';
 import { DocTable } from './components/DocTable';
+import { HighlightText, SearchModal } from './components/SearchModal';
 
 const ICON_MAP = {
   shield: Shield,
@@ -51,6 +52,8 @@ function getInitialSection() {
 export default function App() {
   const [activeId, setActiveId] = useState(getInitialSection);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [highlightQuery, setHighlightQuery] = useState('');
 
   useEffect(() => {
     const onHashChange = () => {
@@ -63,11 +66,35 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const selectSection = (id) => {
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const selectSection = (id, query = '') => {
     setActiveId(id);
+    setHighlightQuery(query);
     setMobileMenuOpen(false);
+    setSearchOpen(false);
     window.history.replaceState(null, '', `#${id}`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (query) {
+      requestAnimationFrame(() => {
+        const firstMark = document.querySelector('.content-pane .search-highlight');
+        if (firstMark) {
+          firstMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const section = DOC_SECTIONS[activeId] || DOC_SECTIONS.auth;
@@ -110,6 +137,16 @@ export default function App() {
         </div>
 
         <nav className="top-header__right" aria-label="Primary">
+          <button
+            type="button"
+            className="search-trigger"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Search documentation (Ctrl+K)"
+          >
+            <Search size={14} strokeWidth={2} />
+            <span className="search-trigger__text">Search docs...</span>
+            <kbd className="search-kbd">Ctrl K</kbd>
+          </button>
           <button
             type="button"
             className="ap-button"
@@ -186,8 +223,26 @@ export default function App() {
 
           {/* Endpoint / Section Header */}
           <div className="doc-header">
-            <h1 className="heading">{section.title}</h1>
-            <p className="doc-subtitle">{section.subtitle}</p>
+            {highlightQuery && (
+              <div className="search-active-banner">
+                <span>
+                  Highlighting matches for <strong>&ldquo;{highlightQuery}&rdquo;</strong>
+                </span>
+                <button
+                  type="button"
+                  className="search-active-banner__clear"
+                  onClick={() => setHighlightQuery('')}
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+            <h1 className="heading">
+              <HighlightText text={section.title} query={highlightQuery} />
+            </h1>
+            <p className="doc-subtitle">
+              <HighlightText text={section.subtitle} query={highlightQuery} />
+            </p>
             <hr className="doc-divider" />
           </div>
 
@@ -198,8 +253,16 @@ export default function App() {
                 <ul className="doc-bullets">
                   {section.bullets.map((item, idx) => (
                     <li key={idx}>
-                      <strong>{item.label}:</strong>{' '}
-                      {item.mono ? <code>{item.text}</code> : item.text}
+                      <strong>
+                        <HighlightText text={item.label} query={highlightQuery} />:
+                      </strong>{' '}
+                      {item.mono ? (
+                        <code>
+                          <HighlightText text={item.text} query={highlightQuery} />
+                        </code>
+                      ) : (
+                        <HighlightText text={item.text} query={highlightQuery} />
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -208,11 +271,13 @@ export default function App() {
               {section.enumGroups &&
                 section.enumGroups.map((eg) => (
                   <div key={eg.heading} className="enum-block">
-                    <h3 className="table-heading">{eg.heading}</h3>
+                    <h3 className="table-heading">
+                      <HighlightText text={eg.heading} query={highlightQuery} />
+                    </h3>
                     <div className="enum-list">
                       {eg.values.map((val) => (
                         <span key={val} className="param-value">
-                          {val}
+                          <HighlightText text={val} query={highlightQuery} />
                         </span>
                       ))}
                     </div>
@@ -226,6 +291,7 @@ export default function App() {
                     heading={tbl.heading}
                     columns={tbl.columns}
                     rows={tbl.rows}
+                    highlightQuery={highlightQuery}
                   />
                 ))}
             </div>
@@ -238,10 +304,16 @@ export default function App() {
                     title={box.title}
                     snippets={box.snippets}
                     fixedCode={box.fixedCode}
+                    highlightQuery={highlightQuery}
                   />
                 ))}
                 {section.urls?.map((u, idx) => (
-                  <UrlBox key={`${section.id}-url-${idx}`} title={u.title} url={u.url} />
+                  <UrlBox
+                    key={`${section.id}-url-${idx}`}
+                    title={u.title}
+                    url={u.url}
+                    highlightQuery={highlightQuery}
+                  />
                 ))}
                 {section.response && (
                   <CodeBox
@@ -249,6 +321,7 @@ export default function App() {
                     title="Success Response"
                     statusBadge={section.response.statusLabel}
                     fixedCode={JSON.stringify(section.response.body, null, 2)}
+                    highlightQuery={highlightQuery}
                   />
                 )}
               </div>
@@ -266,6 +339,13 @@ export default function App() {
           </footer>
         </main>
       </div>
+
+      <SearchModal
+        isOpen={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onSelect={selectSection}
+        iconMap={ICON_MAP}
+      />
     </div>
   );
 }

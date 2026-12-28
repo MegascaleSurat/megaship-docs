@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import { HighlightText } from './SearchModal';
 
 const LANGUAGE_LABELS = {
   'shell-curl': 'shell-curl',
@@ -33,7 +34,7 @@ function CopyButton({ text, label = 'Copy to clipboard' }) {
   );
 }
 
-export function CodeBox({ title, snippets, fixedCode, statusBadge }) {
+export function CodeBox({ title, snippets, fixedCode, statusBadge, highlightQuery = '' }) {
   const availableKeys = snippets ? Object.keys(snippets) : [];
   const [selectedLang, setSelectedLang] = useState(availableKeys[0] || 'shell-curl');
 
@@ -43,7 +44,9 @@ export function CodeBox({ title, snippets, fixedCode, statusBadge }) {
     <div className="curl-box">
       <div className="curl-title">
         <div className="curl-title__left">
-          <span>{title}</span>
+          <span>
+            <HighlightText text={title} query={highlightQuery} />
+          </span>
           {statusBadge && <span className="status-badge">{statusBadge}</span>}
         </div>
         <div className="curl-actions">
@@ -65,18 +68,24 @@ export function CodeBox({ title, snippets, fixedCode, statusBadge }) {
         </div>
       </div>
       <pre className="curl-pre">
-        <code className="codeblock">{activeCode}</code>
+        <code className="codeblock">
+          <HighlightText text={activeCode} query={highlightQuery} />
+        </code>
       </pre>
     </div>
   );
 }
 
-export function UrlBox({ title, url }) {
+export function UrlBox({ title, url, highlightQuery = '' }) {
   return (
     <div className="url-box">
-      <div className="box-title">{title}</div>
+      <div className="box-title">
+        <HighlightText text={title} query={highlightQuery} />
+      </div>
       <div className="box-content">
-        <span className="url">{url}</span>
+        <span className="url">
+          <HighlightText text={url} query={highlightQuery} />
+        </span>
         <CopyButton text={url} label={`Copy ${title}`} />
       </div>
     </div>

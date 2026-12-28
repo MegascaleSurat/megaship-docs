@@ -1,7 +1,13 @@
-export function DocTable({ heading, columns, rows }) {
+import { HighlightText } from './SearchModal';
+
+export function DocTable({ heading, columns, rows, highlightQuery = '' }) {
   return (
     <div className="param-container">
-      {heading && <h3 className="table-heading">{heading}</h3>}
+      {heading && (
+        <h3 className="table-heading">
+          <HighlightText text={heading} query={highlightQuery} />
+        </h3>
+      )}
       <div className="ap-table-wrap">
         <table className="ap-table ap-table--striped">
           <thead>
@@ -20,11 +26,17 @@ export function DocTable({ heading, columns, rows }) {
                   <td key={cellIdx} className="ap-table__td">
                     {cell && typeof cell === 'object' && 'param' in cell ? (
                       <div className="param-cell">
-                        <span className="param-value">{cell.param}</span>
-                        {cell.type && <span className="param-type">{cell.type}</span>}
+                        <span className="param-value">
+                          <HighlightText text={cell.param} query={highlightQuery} />
+                        </span>
+                        {cell.type && (
+                          <span className="param-type">
+                            <HighlightText text={cell.type} query={highlightQuery} />
+                          </span>
+                        )}
                       </div>
                     ) : (
-                      cell
+                      <HighlightText text={cell} query={highlightQuery} />
                     )}
                   </td>
                 ))}
