@@ -813,19 +813,59 @@ export const DOC_SECTIONS = {
         text: 'Stops after DELIVERED, CANCELLED, or RTO_DELIVERED.',
       },
       {
+        label: 'Delivery & Retry',
+        text: 'MegaShip waits up to 10s and expects an HTTP 2xx (200–299) response. If your endpoint returns non-2xx or times out, MegaShip logs lastWebhookError and automatically retries on the next 2-minute cycle.',
+      },
+      {
         label: 'Content-Type',
         text: 'application/json',
       },
       {
         label: 'X-Megaship-Event',
-        text: 'tracking.updated (tracking.test for test pings)',
+        text: 'tracking.updated (tracking.test for Admin test pings)',
       },
       {
         label: 'X-Megaship-Signature',
-        text: 'sha256=<HMAC_SHA256_HEX>',
+        text: 'sha256=<HMAC_SHA256_HEX> (present if a webhook secret is configured)',
       },
     ],
     codeBoxes: [
+      {
+        title: 'Payload (tracking.updated)',
+        fixedCode: JSON.stringify(
+          {
+            event: 'tracking.updated',
+            timestamp: '2026-12-28T10:15:00.000Z',
+            bookingId: '6b2e3c440b9410f8355cf436',
+            externalReference: 'SD-ORDER-10042',
+            direction: 'forward',
+            shopifyOrderId: '1234567890',
+            shopifyReturnId: null,
+            awb: 'SF45734054578',
+            courier: { code: 'shadowfax', name: 'Shadowfax' },
+            shipmentStatus: 'in_transit',
+            mappedShipmentStatus: 'IN_TRANSIT',
+            eventAt: '2026-12-28T10:12:00.000Z',
+            location: 'Bengaluru Hub',
+            description: 'Shipment reached destination hub',
+          },
+          null,
+          2,
+        ),
+      },
+      {
+        title: 'Test Ping Payload (tracking.test)',
+        fixedCode: JSON.stringify(
+          {
+            event: 'tracking.test',
+            timestamp: '2026-12-28T10:00:00.000Z',
+            merchantId: '6a3f876e32d21dcd04898bd8',
+            message: 'ShipDelight tracking webhook test from MegaShip.',
+          },
+          null,
+          2,
+        ),
+      },
       {
         title: 'Signature Verification (Node.js)',
         fixedCode: `import crypto from "node:crypto";\n\nconst expected =\n  "sha256=" +\n  crypto.createHmac("sha256", WEBHOOK_SECRET).update(rawBody).digest("hex");\n\nconst isValid = crypto.timingSafeEqual(\n  Buffer.from(signatureHeader),\n  Buffer.from(expected)\n);`,
